@@ -2,8 +2,9 @@ package com.learningjourney.mahi.controller;
 
 import com.learningjourney.mahi.dto.EmployeeRequestDTO;
 import com.learningjourney.mahi.dto.EmployeeResponseDTO;
+import com.learningjourney.mahi.dto.LoginRequestDTO;
+import com.learningjourney.mahi.dto.LoginResponseDTO;
 import com.learningjourney.mahi.entity.Employee;
-import com.learningjourney.mahi.exception.UserNotFoundException;
 import com.learningjourney.mahi.service.EmployeeService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,14 +13,11 @@ import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Logger;
 
 @RestController
-@RequestMapping("employee/")
 public class EmployeeController {
     @Autowired
     EmployeeService employeeService;
-    Logger logger;
     @PostMapping("createEmployee")
     public Map<String,Object> createEmployee(@RequestBody  Employee employee){
         Map<String,Object> response=new HashMap<>();
@@ -52,7 +50,7 @@ public class EmployeeController {
 
         return response;
     }
-    @PostMapping("registerEmployee")
+    @PostMapping("/registerEmployee")
 
     public Map<String,Object> registerEmployee(@Valid @RequestBody EmployeeRequestDTO request){
         System.out.println("registerEmployee :-->" +"username: "+request.getUsername()+ "password: "+request.getPassword());
@@ -78,5 +76,12 @@ public class EmployeeController {
          response.put("message", !listEmployee.isEmpty() ?"All Employee details fetched successfully":"failed to fetch employee details");
         response.put("Employee details",listEmployee);
          return response;
+    }
+
+    @PostMapping("/login")
+    public LoginResponseDTO login(@Valid @RequestBody LoginRequestDTO request){
+        return employeeService.login(request);
+
+
     }
 }

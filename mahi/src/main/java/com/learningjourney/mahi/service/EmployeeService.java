@@ -1,21 +1,27 @@
 package com.learningjourney.mahi.service;
 
+import com.learningjourney.mahi.config.SecurityConfig;
 import com.learningjourney.mahi.dto.EmployeeRequestDTO;
 import com.learningjourney.mahi.dto.EmployeeResponseDTO;
+import com.learningjourney.mahi.dto.LoginRequestDTO;
+import com.learningjourney.mahi.dto.LoginResponseDTO;
 import com.learningjourney.mahi.entity.Employee;
 import com.learningjourney.mahi.exception.UserNotFoundException;
 import com.learningjourney.mahi.repository.EmployeeRepository;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
 public class EmployeeService {
     @Autowired
     private EmployeeRepository repository;
-
+    @Autowired
+    SecurityConfig securityConfig;
 
 
     public Employee createEmployee(Employee employee){
@@ -39,7 +45,7 @@ public class EmployeeService {
         employee.setUserName(request.getUsername());
         employee.setEmail(request.getEmail());
         employee.setAddress(request.getAddress());
-        employee.setPassword(request.getPassword());
+        employee.setPassword(securityConfig.passwordEncoder().encode(request.getPassword()));
         Employee savedEmployee= repository.save(employee);
        return new EmployeeResponseDTO(savedEmployee.getId(), savedEmployee.getUserName(), savedEmployee.getEmail(),savedEmployee.getAddress());
     }
@@ -62,5 +68,21 @@ public class EmployeeService {
                 employee.getEmail(),
                 employee.getAddress()
         );
+    }
+
+    public LoginResponseDTO login(@Valid LoginRequestDTO request) {
+
+       Employee result= repository.findUserByUserName(request.getUsername())
+               .orElseThrow(()->new UserNotFoundException("Invalid User"));
+
+       EmployeeResponseDTO responseDTO=new EmployeeResponseDTO(result.getId(),result.getUserName(),result.getEmail(),result.getAddress());
+
+        boolean isPasswordCorrect=securityConfig.passwordEncoder().matches(request.getPassword(), result.getPassword());
+
+        if(!isPasswordCorrect){
+            throw new RuntimeException("Invalid Password");
+        }
+
+        return new LoginResponseDTO(true,responseDTO,"Login Successful","Login", LocalDateTime.now());
     }
 }
