@@ -9,20 +9,21 @@ import com.learningjourney.mahi.entity.Employee;
 import com.learningjourney.mahi.exception.UserNotFoundException;
 import com.learningjourney.mahi.repository.EmployeeRepository;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
 public class EmployeeService {
-    @Autowired
     private EmployeeRepository repository;
-    @Autowired
     SecurityConfig securityConfig;
+    JWTService jwtService;
 
+    public EmployeeService(EmployeeRepository repository, SecurityConfig securityConfig, JWTService jwtService) {
+        this.repository = repository;
+        this.securityConfig = securityConfig;
+        this.jwtService = jwtService;
+    }
 
     public Employee createEmployee(Employee employee){
 
@@ -46,6 +47,7 @@ public class EmployeeService {
         employee.setEmail(request.getEmail());
         employee.setAddress(request.getAddress());
         employee.setPassword(securityConfig.passwordEncoder().encode(request.getPassword()));
+        employee.setRole(request.getRole());
         Employee savedEmployee= repository.save(employee);
        return new EmployeeResponseDTO(savedEmployee.getId(), savedEmployee.getUserName(), savedEmployee.getEmail(),savedEmployee.getAddress());
     }
@@ -82,7 +84,9 @@ public class EmployeeService {
         if(!isPasswordCorrect){
             throw new RuntimeException("Invalid Password");
         }
-
-        return new LoginResponseDTO(true,responseDTO,"Login Successful","Login", LocalDateTime.now());
+        Map<String,Object> claims=new HashMap<>();
+        claims.put("role",result.getRole());
+        String token= jwtService.generateToken(claims,request.getUsername());
+        return new LoginResponseDTO(true,token,"Logged In Successfully","Bearer");
     }
 }
